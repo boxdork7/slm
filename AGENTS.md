@@ -46,6 +46,16 @@
 🔴 **禁止**：`TZ=Asia/Shanghai date`（Git Bash 无 zoneinfo，退化 UTC）、硬编码 `+08:00`、`date -u -d '+8 hours'`。
 > 例外：Dockerfile / `.env` 里的 `TZ=Asia/Shanghai` 是容器环境变量，正确，不要改。
 
+## 官方文档对齐基线（2026-10-28 校验）
+
+以下约束来自 [RuoYi-Plus-UniApp 官方开发文档](https://ruoyi.plus/)，仅补充本仓库已有规则；若与实际代码、`pom.xml` 或项目技能冲突，以实际代码和项目技能为准。
+
+- **后端运行时**：使用 JDK 21 与 Maven 3.6+；当前根 `pom.xml` 的 Java 版本为 21。数据库支持 MySQL、Oracle、PostgreSQL、SQL Server，缓存使用 Redis 6.x/7.x，**禁止 Redis 7.4**。
+- **端类型先判定**：PC 管理端使用 `plus-ui/`；无原生插件的 H5/小程序/普通 App 使用 `plus-uniapp/`；需要原生插件或鸿蒙能力的 App 使用 `plus-app/`。需求只说“移动端/APP”且未说明是否依赖原生能力时，必须先让用户明确目标目录。
+- **移动端工程化**：Node.js >= 18，包管理器统一使用 pnpm；提交前按改动范围执行 `pnpm type-check`、`pnpm lint`。H5、微信小程序与 App 分别使用项目既有的 `dev:h5`、`dev:mp-weixin`、`dev:app` 脚本，禁止自行拼接替代命令。
+- **跨端实现**：组件优先使用仓库的 `wd-*` 封装；平台特有能力通过 UniApp 条件编译隔离。不得将 DOM/BOM、SSE 等仅部分平台可用的能力直接放进跨端公共代码；涉及平台差异时先确认目标平台并补齐降级或条件分支。
+- **路由与状态**：移动端新业务页放入 `pages/` 或 `pages-sub/`，由 `uni-pages` 自动生成路由，不手改 `pages.json`；跨组件状态继续使用 Pinia/现有 composable，不引入平行状态方案。
+
 ---
 
 ## 🔴 Skills 技能系统（最高优先级）

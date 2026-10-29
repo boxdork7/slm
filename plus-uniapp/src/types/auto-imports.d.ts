@@ -6,6 +6,7 @@
 // biome-ignore lint: disable
 export {}
 declare global {
+  const COMPRESS_PRESETS: typeof import('../composables/useImageCompress')['COMPRESS_PRESETS']
   const DevLogHandler: typeof import('../composables/useWebSocket')['DevLogHandler']
   const DictTypes: typeof import('../composables/useDict')['DictTypes']
   const EffectScope: typeof import('vue')['EffectScope']
@@ -15,8 +16,10 @@ declare global {
   const SystemNoticeHandler: typeof import('../composables/useWebSocket')['SystemNoticeHandler']
   const WSMessageType: typeof import('../composables/useWebSocket')['WSMessageType']
   const acceptHMRUpdate: typeof import('pinia')['acceptHMRUpdate']
+  const compressImage: typeof import('../composables/useImageCompress')['compressImage']
   const computed: typeof import('vue')['computed']
   const createApp: typeof import('vue')['createApp']
+  const createBeforeCompressUpload: typeof import('../composables/useImageCompress')['createBeforeCompressUpload']
   const createPinia: typeof import('pinia')['createPinia']
   const customRef: typeof import('vue')['customRef']
   const defineAsyncComponent: typeof import('vue')['defineAsyncComponent']
@@ -109,6 +112,7 @@ declare global {
   const useHttp: typeof import('../composables/useHttp')['useHttp']
   const useI18n: typeof import('../composables/useI18n')['useI18n']
   const useId: typeof import('vue')['useId']
+  const useImageCompress: typeof import('../composables/useImageCompress')['useImageCompress']
   const useModel: typeof import('vue')['useModel']
   const usePayment: typeof import('../composables/usePayment')['usePayment']
   const useScroll: typeof import('../composables/useScroll')['useScroll']
@@ -144,6 +148,9 @@ declare global {
   export type { ObjKeysToUnion } from '../composables/useI18n'
   import('../composables/useI18n')
   // @ts-ignore
+  export type { CompressOptions, CompressResult, CompressPresetName } from '../composables/useImageCompress'
+  import('../composables/useImageCompress')
+  // @ts-ignore
   export type { WSMessageType, DevLogHandler, SystemNoticeHandler, HeartbeatHandler, MessagePipeline, WSMessage, NotificationData, ChatMessageData, MessageHandler } from '../composables/useWebSocket'
   import('../composables/useWebSocket')
   // @ts-ignore
@@ -156,6 +163,7 @@ import { UnwrapRef } from 'vue'
 declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
+    readonly COMPRESS_PRESETS: UnwrapRef<typeof import('../composables/useImageCompress')['COMPRESS_PRESETS']>
     readonly DevLogHandler: UnwrapRef<typeof import('../composables/useWebSocket')['DevLogHandler']>
     readonly DictTypes: UnwrapRef<typeof import('../composables/useDict')['DictTypes']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
@@ -165,8 +173,10 @@ declare module 'vue' {
     readonly SystemNoticeHandler: UnwrapRef<typeof import('../composables/useWebSocket')['SystemNoticeHandler']>
     readonly WSMessageType: UnwrapRef<typeof import('../composables/useWebSocket')['WSMessageType']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
+    readonly compressImage: UnwrapRef<typeof import('../composables/useImageCompress')['compressImage']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
+    readonly createBeforeCompressUpload: UnwrapRef<typeof import('../composables/useImageCompress')['createBeforeCompressUpload']>
     readonly createPinia: UnwrapRef<typeof import('pinia')['createPinia']>
     readonly customRef: UnwrapRef<typeof import('vue')['customRef']>
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
@@ -259,6 +269,7 @@ declare module 'vue' {
     readonly useHttp: UnwrapRef<typeof import('../composables/useHttp')['useHttp']>
     readonly useI18n: UnwrapRef<typeof import('../composables/useI18n')['useI18n']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
+    readonly useImageCompress: UnwrapRef<typeof import('../composables/useImageCompress')['useImageCompress']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly usePayment: UnwrapRef<typeof import('../composables/usePayment')['usePayment']>
     readonly useScroll: UnwrapRef<typeof import('../composables/useScroll')['useScroll']>

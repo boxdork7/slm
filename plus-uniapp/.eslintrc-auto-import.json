@@ -146,6 +146,13 @@
     "watchPostEffect": true,
     "watchSyncEffect": true,
     "webSocket": true,
-    "DictArray": true
+    "DictArray": true,
+    "COMPRESS_PRESETS": true,
+    "CompressOptions": true,
+    "CompressPresetName": true,
+    "CompressResult": true,
+    "compressImage": true,
+    "createBeforeCompressUpload": true,
+    "useImageCompress": true
   }
 }

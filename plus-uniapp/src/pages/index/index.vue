@@ -2,7 +2,7 @@
 <template>
   <scroll-view
     class="h-100vh"
-    scroll-y
+    :scroll-y="currentTab !== 0"
     :show-scrollbar="false"
     :scroll-top="scrollTopValue"
     @scroll="handleScroll"
@@ -16,7 +16,7 @@
 
     <!-- 非支付宝端：用 v-show 提高性能 -->
     <!-- #ifndef MP-ALIPAY -->
-    <Home v-if="tabs[0].loaded" v-show="currentTab === 0" />
+    <Shome v-if="tabs[0].loaded" v-show="currentTab === 0" />
     <Menu v-if="tabs[1].loaded" v-show="currentTab === 1" />
     <My v-if="tabs[2].loaded" v-show="currentTab === 2" />
     <!-- #endif -->

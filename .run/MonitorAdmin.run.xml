@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="MonitorAdmin" type="docker-deploy" factoryName="dockerfile" server-name="msi">
+  <configuration default="false" name="MonitorAdmin" type="docker-deploy" factoryName="dockerfile">
     <deployment type="dockerfile">
       <settings>
         <option name="imageTag" value="monitor:5.6.1" />

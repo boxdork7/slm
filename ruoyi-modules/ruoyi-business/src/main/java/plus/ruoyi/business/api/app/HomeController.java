@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import plus.ruoyi.business.base.domain.bo.AdBo;
 import plus.ruoyi.business.base.domain.vo.AdVo;
 import plus.ruoyi.business.base.service.IAdService;
+import plus.ruoyi.business.base.service.IAnimalService;
 import plus.ruoyi.business.mall.domain.bo.GoodsBo;
 import plus.ruoyi.business.mall.domain.vo.GoodsVo;
 import plus.ruoyi.business.mall.service.IGoodsService;
@@ -40,6 +41,8 @@ public class HomeController {
     private final IAdService adService;
     /** 商品管理服务 */
     private final IGoodsService goodsService;
+    /** 动物精灵图服务 */
+    private final IAnimalService animalService;
 
     /**
      * 根据 appid 获取租户标识
@@ -65,6 +68,17 @@ public class HomeController {
     @GetMapping("listAds")
     public R<List<AdVo>> listAds(AdBo bo) {
         return R.ok(adService.list(bo));
+    }
+
+    /**
+     * 查询首页展示的已启用动物精灵图。
+     * 每次请求会随机分散动物位置；接入打卡关联后可在保持响应字段不变的前提下替换为真实位置。
+     *
+     * @return 草原动物渲染数据
+     */
+    @GetMapping("/listNearbyAnimals")
+    public R<List<NearbyAnimalVo>> listNearbyAnimals() {
+        return R.ok(animalService.listNearbyAnimals());
     }
 
     /**

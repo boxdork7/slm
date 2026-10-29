@@ -1,5 +1,5 @@
 // 首页 API
-import type { AdQuery, AdVo, GoodsQuery, GoodsVo } from './homeTypes'
+import type { AdQuery, AdVo, GoodsQuery, GoodsVo, NearbyAnimalVo } from './homeTypes'
 import { withHeaders } from '@/utils/function'
 
 /**
@@ -22,6 +22,14 @@ export const getTenantIdByAppid = (appid?: string): Result<string> => {
  */
 export const listAds = (query?: AdQuery): Result<AdVo[]> => {
   return http.get<AdVo[]>('/app/home/listAds', query)
+}
+
+/**
+ * 查询附近已打卡的动物
+ * @returns 草原动物数据
+ */
+export const listNearbyAnimals = (): Result<NearbyAnimalVo[]> => {
+  return http.get<NearbyAnimalVo[]>('/app/home/listNearbyAnimals')
 }
 
 /**

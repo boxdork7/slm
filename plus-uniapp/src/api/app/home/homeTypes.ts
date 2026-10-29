@@ -1,3 +1,42 @@
+/** 草原动物朝向 */
+export type NearbyAnimalDirection = 'left' | 'right'
+
+/** 附近已打卡动物视图类型 */
+export interface NearbyAnimalVo {
+  /** 动物配置标识 */
+  id: string | number
+
+  /** 打工人昵称 */
+  nickname: string
+
+  /** 动物精灵图地址 */
+  spriteImg: string
+
+  /** 精灵图列数 */
+  frameColumns: number
+
+  /** 精灵图行数 */
+  frameRows: number
+
+  /** 切帧间隔，单位毫秒 */
+  frameInterval: number
+
+  /** 动物朝向 */
+  direction: NearbyAnimalDirection
+
+  /** 草原内横向位置，取值 0 到 100 */
+  positionX: number
+
+  /** 草原内纵向位置，取值 0 到 100 */
+  positionY: number
+
+  /** 动画的起始帧偏移量 */
+  frameOffset: number
+
+  /** 动画的启动延迟，单位毫秒 */
+  animationDelay: number
+}
+
 /** 广告配置查询类型 */
 export interface AdQuery extends PageQuery {
   /** 主键id */

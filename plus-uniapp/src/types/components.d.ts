@@ -11,5 +11,6 @@ declare module 'vue' {
     Home: typeof import('./../components/tabbar/Home.vue')['default']
     Menu: typeof import('./../components/tabbar/Menu.vue')['default']
     My: typeof import('./../components/tabbar/My.vue')['default']
+    Shome: typeof import('./../components/tabbar/Shome.vue')['default']
   }
 }

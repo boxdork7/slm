@@ -1,0 +1,31 @@
+package plus.ruoyi.business.api.app;
+
+/**
+ * 首页草原中附近已打卡动物的渲染数据。
+ *
+ * @param id 动物配置标识
+ * @param nickname 动物名称
+ * @param spriteImg 动物精灵图地址
+ * @param frameColumns 精灵图列数
+ * @param frameRows 精灵图行数
+ * @param frameInterval 切帧间隔，单位毫秒
+ * @param direction 动物朝向，取值 left 或 right
+ * @param positionX 草原内横向位置，取值 0 到 100
+ * @param positionY 草原内纵向位置，取值 0 到 100
+ * @param frameOffset 动画的起始帧偏移量
+ * @param animationDelay 动画启动延迟，单位毫秒
+ */
+public record NearbyAnimalVo(
+    Long id,
+    String nickname,
+    String spriteImg,
+    Integer frameColumns,
+    Integer frameRows,
+    Integer frameInterval,
+    String direction,
+    Integer positionX,
+    Integer positionY,
+    Integer frameOffset,
+    Integer animationDelay
+) {
+}

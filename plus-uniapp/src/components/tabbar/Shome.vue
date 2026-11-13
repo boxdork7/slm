@@ -3,13 +3,26 @@
   <view class="shome">
     <image
       class="shome__background shome__sky"
-      src="/static/images/pixel-ranch/sky-background.png"
+      src="/static/images/pixel-ranch/sky-background.jpg"
       mode="aspectFill"
+    />
+    <!-- 未开门时用轻玻璃感蒙版弱化牧场场景，突出入口与品牌标识。 -->
+    <view
+      v-if="showSceneGlass"
+      class="shome__scene-glass"
+      :class="{ 'shome__scene-glass--leaving': isOpeningGate }"
     />
     <!-- 参考图右上天空区域的太阳 -->
     <image
       class="shome__sun"
       src="/static/images/pixel-ranch/sun.png"
+      mode="aspectFit"
+    />
+    <!-- 品牌标识固定在天空区域，开门后与栅栏同步上飘离场。 -->
+    <image
+      class="shome__logo"
+      :class="{ 'shome__logo--leaving': isOpeningGate }"
+      src="/static/images/pixel-ranch/logo.png"
       mode="aspectFit"
     />
     <!-- 远景云层位于山景后方 -->
@@ -76,6 +89,31 @@
         />
       </view>
     </view>
+    <!-- 首页入口栅栏：切换为开门素材后渐隐，露出完整的牧场场景。 -->
+    <view
+      v-if="showRanchGate"
+      class="shome__ranch-gate"
+      :class="{ 'shome__ranch-gate--opening': isOpeningGate }"
+    >
+      <image
+        class="shome__ranch-gate-image"
+        :src="isOpeningGate ? OPEN_GATE_IMAGE : CLOSED_GATE_IMAGE"
+        mode="widthFix"
+      />
+      <view
+        v-if="!isOpeningGate"
+        class="shome__ranch-gate-action"
+        @click.stop="openRanchGate"
+      >
+        <wd-button
+          type="primary"
+          size="large"
+          custom-style="width:248rpx;height:72rpx;padding:0;color:#fff8df;font-size:28rpx;font-weight:700;letter-spacing:2rpx;background:#4b8a46;border:4rpx solid #f4dda0;border-radius:36rpx;box-shadow:0 8rpx 0 #27512d,0 12rpx 24rpx rgba(23,62,24,0.3);"
+        >
+          开门上工
+        </wd-button>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -91,11 +129,18 @@ const NEAREST_DEPTH = 88
 const FARTHEST_DEPTH = 48
 const NEAREST_ANIMAL_SIZE = 188
 const FARTHEST_ANIMAL_SIZE = 82
+const CLOSED_GATE_IMAGE = '/static/images/pixel-ranch/exec-41768fd8-7f41-41f8-a441-151f908fd6a5.png'
+const OPEN_GATE_IMAGE = '/static/images/pixel-ranch/exec-c552e95e-063d-49a9-9fb0-8b3b05996b2f.png'
+const GATE_EXIT_DURATION = 1600
 
 /** 接口数据加载完成前不渲染动物，避免本地演示数据闪现。 */
 const nearbyAnimals = ref<NearbyAnimalVo[]>([])
 const animationTick = ref(0)
+const isOpeningGate = ref(false)
+const showRanchGate = ref(true)
+const showSceneGlass = ref(true)
 let animationTimer: ReturnType<typeof setInterval> | undefined
+let gateExitTimer: ReturnType<typeof setTimeout> | undefined
 
 /** 将接口数据约束在精灵图支持的渲染范围内，避免单条异常数据破坏草原布局。 */
 function normalizeNearbyAnimals(animals: NearbyAnimalVo[]) {
@@ -158,6 +203,19 @@ async function loadNearbyAnimals() {
   }
 }
 
+/** 切换至开门素材，并在出场动画结束后移除栅栏，避免它继续遮挡牧场。 */
+function openRanchGate() {
+  if (isOpeningGate.value) {
+    return
+  }
+
+  isOpeningGate.value = true
+  gateExitTimer = setTimeout(() => {
+    showRanchGate.value = false
+    showSceneGlass.value = false
+  }, GATE_EXIT_DURATION)
+}
+
 onMounted(() => {
   animationTimer = setInterval(() => {
     animationTick.value += 1
@@ -168,6 +226,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (animationTimer) {
     clearInterval(animationTimer)
+  }
+  if (gateExitTimer) {
+    clearTimeout(gateExitTimer)
   }
 })
 </script>
@@ -193,6 +254,24 @@ onBeforeUnmount(() => {
   z-index: 0;
 }
 
+.shome__scene-glass {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  background: linear-gradient(180deg, rgba(242, 251, 255, 0.18), rgba(230, 247, 255, 0.12));
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  box-sizing: border-box;
+  box-shadow: inset 0 0 48rpx rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.shome__scene-glass--leaving {
+  animation: ranch-glass-fade-away 1.6s ease-in forwards;
+}
+
 .shome__sun {
   position: absolute;
   top: 48rpx;
@@ -201,6 +280,22 @@ onBeforeUnmount(() => {
   width: 224rpx;
   height: 224rpx;
   pointer-events: none;
+}
+
+.shome__logo {
+  position: absolute;
+  top: 112rpx;
+  left: 50%;
+  z-index: 5;
+  width: 440rpx;
+  height: 330rpx;
+  margin-left: -220rpx;
+  pointer-events: none;
+  transform-origin: center bottom;
+}
+
+.shome__logo--leaving {
+  animation: ranch-logo-float-away 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 .shome__cloud-layer {
@@ -254,6 +349,38 @@ onBeforeUnmount(() => {
 
 .shome__cloud-layer--front {
   z-index: 4;
+}
+
+.shome__ranch-gate {
+  position: absolute;
+  bottom: calc(100rpx + constant(safe-area-inset-bottom));
+  bottom: calc(100rpx + env(safe-area-inset-bottom));
+  left: -20%;
+  z-index: 6;
+  width: 140%;
+  height: 704rpx;
+  overflow: visible;
+  transform-origin: center bottom;
+}
+
+.shome__ranch-gate--opening {
+  animation: ranch-gate-fade-away 1.6s ease-in forwards;
+}
+
+.shome__ranch-gate-image {
+  position: absolute;
+  bottom: -147rpx;
+  left: -22px;
+  width: 108%;
+  z-index: 0;
+}
+
+.shome__ranch-gate-action {
+  position: absolute;
+  bottom: 220rpx;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
 }
 
 .shome__cloud {
@@ -352,6 +479,36 @@ onBeforeUnmount(() => {
 @keyframes animal-sway {
   0% { transform: translate3d(-50%, -50%, 0) scaleX(var(--animal-direction)) rotate(-1deg); }
   100% { transform: translate3d(-50%, -52%, 0) scaleX(var(--animal-direction)) rotate(1deg); }
+}
+
+@keyframes ranch-gate-fade-away {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  35% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 72rpx, 0);
+  }
+}
+
+@keyframes ranch-logo-float-away {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -260rpx, 0) scale(0.9);
+  }
+}
+
+@keyframes ranch-glass-fade-away {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 /* 水平移动时穿插上下浮动，避免两个 transform 动画互相覆盖 */

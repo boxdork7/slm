@@ -1,6 +1,5 @@
 package plus.ruoyi.business.base.service;
 
-import plus.ruoyi.business.api.app.NearbyAnimalVo;
 import plus.ruoyi.business.base.domain.bo.AnimalBo;
 import plus.ruoyi.business.base.domain.vo.AnimalVo;
 import plus.ruoyi.common.mybatis.core.page.PageQuery;
@@ -65,10 +64,4 @@ public interface IAnimalService {
      */
     int batchDelete(Collection<Long> ids);
 
-    /**
-     * 查询首页可渲染的已启用动物精灵图。
-     *
-     * @return 含精灵图与动画参数的首页渲染数据，未配置动物时返回空列表
-     */
-    List<NearbyAnimalVo> listNearbyAnimals();
 }

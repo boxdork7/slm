@@ -28,8 +28,11 @@ export const listAds = (query?: AdQuery): Result<AdVo[]> => {
  * 查询附近已打卡的动物
  * @returns 草原动物数据
  */
-export const listNearbyAnimals = (): Result<NearbyAnimalVo[]> => {
-  return http.get<NearbyAnimalVo[]>('/app/home/listNearbyAnimals')
+export const listNearbyAnimals = (regionId = 'public'): Result<NearbyAnimalVo[]> => {
+  return http.get<NearbyAnimalVo[]>('/app/checkIn/listNearbyAnimals', { regionId }, {
+    noMsgError: true,
+    skipAuthRedirect: true,
+  })
 }
 
 /**

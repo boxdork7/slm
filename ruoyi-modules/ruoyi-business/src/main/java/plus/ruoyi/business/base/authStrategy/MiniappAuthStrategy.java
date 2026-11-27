@@ -8,10 +8,7 @@ import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import plus.ruoyi.business.base.domain.bo.BindBo;
-import plus.ruoyi.business.base.domain.vo.BindVo;
-import plus.ruoyi.business.base.service.IBindService;
-import plus.ruoyi.common.core.dict.DictEnableStatus;
+import plus.ruoyi.business.base.service.IMiniappAccountService;
 import plus.ruoyi.common.core.dict.DictPlatformType;
 import plus.ruoyi.common.core.domain.dto.PlatformDTO;
 import plus.ruoyi.common.core.domain.model.LoginUser;
@@ -19,17 +16,17 @@ import plus.ruoyi.common.core.domain.model.PlatformLoginBody;
 import plus.ruoyi.common.core.enums.UserType;
 import plus.ruoyi.common.core.exception.ServiceException;
 import plus.ruoyi.common.core.service.PlatformService;
-import plus.ruoyi.common.core.utils.MapstructUtils;
+import plus.ruoyi.common.core.utils.StringUtils;
 import plus.ruoyi.common.core.utils.ValidatorUtils;
 import plus.ruoyi.common.json.utils.JsonUtils;
 import plus.ruoyi.common.satoken.utils.LoginHelper;
-import plus.ruoyi.system.auth.service.SysRegisterService;
 import plus.ruoyi.system.auth.domain.vo.AuthTokenVo;
 import plus.ruoyi.business.base.domain.vo.PlatformUserInfoVo;
 import plus.ruoyi.system.core.domain.vo.SysUserVo;
 import plus.ruoyi.system.auth.service.IAuthStrategy;
 import plus.ruoyi.system.auth.service.SysLoginService;
-import plus.ruoyi.system.core.service.ISysUserService;
+import plus.ruoyi.common.tenant.helper.TenantHelper;
+import me.chanjar.weixin.common.error.WxErrorException;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -51,9 +48,7 @@ import java.util.Map;
 public class MiniappAuthStrategy implements IAuthStrategy {
 
     private final SysLoginService loginService;
-    private final SysRegisterService registerService;
-    private final ISysUserService userService;
-    private final IBindService bindService;
+    private final IMiniappAccountService miniappAccountService;
     private final PlatformService platformService;
     private final WxMaService wxMaService;
 
@@ -75,7 +70,7 @@ public class MiniappAuthStrategy implements IAuthStrategy {
         PlatformUserInfoVo platformUserInfoVo = getMiniappUserIdentity(loginBody);
 
         // 3. 加载或创建用户
-        SysUserVo user = loadOrCreateUser(platformUserInfoVo);
+        SysUserVo user = miniappAccountService.resolveUser(platformUserInfoVo);
 
         // 4. 构建小程序登录用户
         LoginUser loginUser = loginService.createLoginUser(user);
@@ -136,21 +131,39 @@ public class MiniappAuthStrategy implements IAuthStrategy {
      * 微信小程序用户信息获取
      */
     private PlatformUserInfoVo getWechatUserIdentity(PlatformLoginBody loginBody) {
+        PlatformDTO platform = platformService.getPlatformByAppidAndType(loginBody.getAppid(), DictPlatformType.MP_WEIXIN.getValue());
+        if (platform == null || !TenantHelper.getTenantId().equals(platform.getTenantId())
+            || StringUtils.isBlank(platform.getSecret())) {
+            throw ServiceException.of("平台微信小程序未配置或禁用，请联系管理员");
+        }
         try {
-            // 切换到对应的小程序服务
-            wxMaService.switchover(loginBody.getAppid());
-            WxMaJscode2SessionResult session = wxMaService.getUserService()
+            // 使用应用专属服务实例，配置不存在时不得继续使用默认应用。
+            WxMaJscode2SessionResult session = wxMaService.switchoverTo(loginBody.getAppid()).getUserService()
                 .getSessionInfo(loginBody.getPlatformCode());
+            if (session == null || StringUtils.isBlank(session.getOpenid())) {
+                throw ServiceException.of("微信未返回有效身份，请重新登录");
+            }
 
             PlatformUserInfoVo platformUserInfoVo = new PlatformUserInfoVo();
             platformUserInfoVo.setOpenid(session.getOpenid());
             platformUserInfoVo.setUnionid(session.getUnionid());
             return platformUserInfoVo;
-        } catch (NullPointerException nullPointerException) {
-            throw new ServiceException("平台微信小程序未配置或禁用, 请联系管理员");
+        } catch (WxErrorException e) {
+            // SDK 异常可能包含请求密钥、授权码和响应身份，只记录数字错误码。
+            int errorCode = e.getError().getErrorCode();
+            log.warn("微信登录失败，错误码={}", errorCode);
+            if (errorCode == 40013 || errorCode == 40125 || errorCode == 40001) {
+                throw ServiceException.of("微信平台配置无效，请管理员核对 AppID 与 AppSecret");
+            }
+            if (errorCode == 40029 || errorCode == 40163) {
+                throw ServiceException.of("微信登录凭证已失效，请重新登录");
+            }
+            throw ServiceException.of("微信登录暂不可用，请稍后重试");
+        } catch (ServiceException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("获取微信小程序用户信息失败", e);
-            throw new ServiceException("获取微信用户信息失败: " + e.getMessage());
+            log.warn("微信登录失败，异常类型={}", e.getClass().getSimpleName());
+            throw ServiceException.of("微信登录暂不可用，请检查平台配置后重试");
         }
     }
 
@@ -299,34 +312,6 @@ public class MiniappAuthStrategy implements IAuthStrategy {
             log.error("获取小红书小程序用户信息失败", e);
             throw new ServiceException("获取小红书用户信息失败: " + e.getMessage());
         }
-    }
-
-    /**
-     * 加载或创建用户
-     */
-    private SysUserVo loadOrCreateUser(PlatformUserInfoVo platformUserInfoVo) {
-        //根据平台类型和openid获取账号绑定信息
-        BindVo bindVo = bindService.getOrCreateBind(platformUserInfoVo);
-
-        SysUserVo sysUser = null;
-        if (ObjectUtil.isNotNull(bindVo.getUserId())) {
-            sysUser = userService.getUserById(bindVo.getUserId());
-        }
-        // 如果用户不存在，创建新用户
-        if (ObjectUtil.isNull(sysUser)) {
-            // 创建新用户
-            sysUser = registerService.registerAppUser(null, null, null, null, null);
-            // 更新账号关联的用户ID
-            bindService.updateBindUserId(MapstructUtils.convert(bindVo, BindBo.class), sysUser.getUserId());
-        } else {
-            // 检查用户状态
-            if (DictEnableStatus.DISABLED.getValue().equals(sysUser.getStatus())) {
-                log.info("登录用户：{} 已被停用.", platformUserInfoVo.getOpenid());
-                throw new ServiceException("用户已被停用");
-            }
-        }
-
-        return sysUser;
     }
 
     /**

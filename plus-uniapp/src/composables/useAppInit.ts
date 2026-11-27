@@ -153,25 +153,22 @@ export const useAppInit = () => {
           throw error
         }
 
+        // 小程序先验证缓存会话；失效时继续静默登录，避免跳转到密码登录页。
+        if (isMp && userStore.token) {
+          const [sessionError] = await userStore.fetchUserInfo(true)
+          if ((sessionError as Error & { code?: number } | null)?.code === 401) {
+            userStore.clearLocalSession()
+          } else if (sessionError) {
+            throw sessionError
+          }
+        }
+
         // 第二步：检查是否需要自动登录
         if (userStore.token) {
-          console.log(`[应用初始化] ${platformName}已有token，跳过自动登录`)
-          userStore
-            .fetchUserInfo()
-            .then(() => {
-              console.log(`[应用初始化] ${platformName}用户信息获取成功`)
-              // 用户信息获取成功后初始化WebSocket
-              initializeWebSocket()
-            })
-            .catch((err) => {
-              console.warn(`[应用初始化] ${platformName}获取用户信息失败:`, err.message)
-            })
-        } else if (isMp) {
-          // 小程序静默登录
-          console.log(`[应用初始化] ${platformName}开始静默登录...`)
-          const [loginErr] = await userStore.loginWithMiniapp()
-          if (!loginErr) {
-            console.log(`[应用初始化] ${platformName}静默登录成功`)
+          if (isMp) {
+            initializeWebSocket()
+          } else {
+            console.log(`[应用初始化] ${platformName}已有token，跳过自动登录`)
             userStore
               .fetchUserInfo()
               .then(() => {
@@ -182,6 +179,15 @@ export const useAppInit = () => {
               .catch((err) => {
                 console.warn(`[应用初始化] ${platformName}获取用户信息失败:`, err.message)
               })
+          }
+        } else if (isMp) {
+          // 小程序静默登录
+          console.log(`[应用初始化] ${platformName}开始静默登录...`)
+          const [loginErr] = await userStore.loginWithMiniapp()
+          if (!loginErr) {
+            console.log(`[应用初始化] ${platformName}静默登录成功`)
+            const [profileError] = await userStore.fetchUserInfo(true)
+            if (!profileError) initializeWebSocket()
           } else {
             console.warn(`[应用初始化] ${platformName}静默登录失败:`, loginErr.message)
             // 小程序静默登录失败不抛出错误，让用户手动登录

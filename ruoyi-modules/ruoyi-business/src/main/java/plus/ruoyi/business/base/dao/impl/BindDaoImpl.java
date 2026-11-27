@@ -74,4 +74,13 @@ public class BindDaoImpl extends BaseDaoImpl<BindMapper, Bind> implements IBindD
         // 使用 getOne(lqw, false) 防止多条数据时抛出异常，返回第一条（最早创建的）
         return getOne(lqw, false);
     }
+
+    @Override
+    public Bind getByAppIdentity(String platformType, String appid, String openid) {
+        return getOne(PlusLambdaQuery.<Bind>of()
+            .eq(Bind::getPlatformType, platformType)
+            .eq(Bind::getAppid, appid)
+            .eq(Bind::getOpenid, openid)
+            .orderByAsc(Bind::getCreateTime), false);
+    }
 }

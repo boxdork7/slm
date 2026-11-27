@@ -10,6 +10,7 @@ import plus.ruoyi.common.core.utils.StringUtils;
 import plus.ruoyi.common.core.utils.RequestIdUtils;
 import plus.ruoyi.common.json.utils.JsonUtils;
 import plus.ruoyi.common.web.filter.RepeatedlyRequestWrapper;
+import plus.ruoyi.common.web.utils.SafeRequestLog;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
@@ -54,13 +55,13 @@ public class PlusWebInvokeTimeInterceptor implements HandlerInterceptor {
                     jsonParam = bos.toString(StandardCharsets.UTF_8);
                 }
             }
-            log.info("[PLUS]开始请求 => URL[{}],参数类型[json],参数:[{}]", url, jsonParam);
+            log.info("[PLUS]开始请求 => URL[{}],参数类型[json],参数:[{}]", url, SafeRequestLog.sanitize(jsonParam));
         } else {
             // 处理表单参数
             Map<String, String[]> parameterMap = request.getParameterMap();
             if (MapUtil.isNotEmpty(parameterMap)) {
                 String parameters = JsonUtils.toJsonString(parameterMap);
-                log.info("[PLUS]开始请求 => URL[{}],参数类型[param],参数:[{}]", url, parameters);
+                log.info("[PLUS]开始请求 => URL[{}],参数类型[param],参数:[{}]", url, SafeRequestLog.sanitize(parameters));
             } else {
                 log.info("[PLUS]开始请求 => URL[{}],无参数", url);
             }

@@ -36,4 +36,8 @@ export interface CustomRequestOptions extends Partial<UniApp.RequestOptions> {
   skipWait?: boolean
   /** 初始化超时时间（毫秒），默认10秒 */
   initTimeout?: number
+  /** 由当前业务展示错误状态 */
+  noMsgError?: boolean
+  /** 由当前业务处理登录过期，不自动跳转登录页面 */
+  skipAuthRedirect?: boolean
 }

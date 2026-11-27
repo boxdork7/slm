@@ -112,7 +112,7 @@ export const useUserStore = defineStore(USER_MODULE, () => {
    * @description 表示用户是否已登录系统
    */
   const isLoggedIn = computed(() => {
-    return token && token.value.length > 0
+    return Boolean(token.value)
   })
 
   /**
@@ -167,8 +167,6 @@ export const useUserStore = defineStore(USER_MODULE, () => {
    * @returns 当前平台对应的 appid
    */
   const getCurrentPlatformAppid = (): string => {
-    console.log(AUTH_CONFIG.appids['mp-weixin'])
-
     if (isMpWeixin) return AUTH_CONFIG.appids['mp-weixin']
     if (isWechatOfficialH5) return AUTH_CONFIG.appids['mp-official-account']
     if (isMpToutiao) return AUTH_CONFIG.appids['mp-toutiao']
@@ -205,13 +203,13 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     }
 
     try {
-      const res = await uni.login()
+      const res = await uni.login(isMpWeixin ? { provider: 'weixin' } : {})
       if (!res.code) {
         throw new Error('获取小程序授权码失败')
       }
       return res.code
     } catch (error) {
-      console.error('小程序登录失败:', error)
+      console.warn('小程序授权码获取失败')
       throw new Error('小程序登录失败，请重试')
     }
   }
@@ -352,13 +350,16 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     if (err) {
       return [err, data]
     }
+    if (!data?.access_token) {
+      return [new Error('登录响应缺少令牌，请重试'), null]
+    }
     // 保存token到localStorage和store
     tokenUtils.setToken(data.access_token)
     token.value = data.access_token
 
     // 初始化websocket
     handleInitWebSocket()
-    return [null, null]
+    return [null, data]
   }
 
   /**
@@ -372,11 +373,10 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     try {
       // 准备登录数据
       const loginData = await prepareLoginData(authType, params)
-      console.log(`准备 ${authType} 登录数据:`, loginData)
       // 调用登录接口
       return await loginUser(loginData)
     } catch (error) {
-      console.error(`${authType} 登录失败:`, error)
+      console.warn(`${authType} 登录失败`)
       return [error as Error, null]
     }
   }
@@ -457,8 +457,8 @@ export const useUserStore = defineStore(USER_MODULE, () => {
    * @returns Result
    * @description 调用获取用户信息API，获取用户基本信息、角色和权限
    */
-  const fetchUserInfo = async (): Result<UserInfoVo> => {
-    const [err, data] = await getUserInfo()
+  const fetchUserInfo = async (silentInit = false): Result<UserInfoVo> => {
+    const [err, data] = await getUserInfo(silentInit)
     if (err) {
       return [err, null]
     }
@@ -471,6 +471,16 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     permissions.value = data.permissions || []
 
     return [null, data]
+  }
+
+  /** 本地会话失效后清除身份状态，静默登录可继续重试。 */
+  const clearLocalSession = () => {
+    webSocket.disconnect()
+    token.value = ''
+    userInfo.value = null
+    roles.value = []
+    permissions.value = []
+    tokenUtils.removeToken()
   }
 
   /**
@@ -486,14 +496,7 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     // 调用注销API
     const [err, data] = await userLogout()
 
-    // 清除状态
-    token.value = ''
-    userInfo.value = null
-    roles.value = []
-    permissions.value = []
-
-    // 移除localStorage中的token
-    tokenUtils.removeToken()
+    clearLocalSession()
 
     console.log('[用户登出] 用户状态已清除，WebSocket已重置')
     return [err, data]
@@ -600,6 +603,7 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     // 登录/退出
     loginUser,
     logoutUser,
+    clearLocalSession,
 
     // 用户信息检查与跳转
     authModalVisible,

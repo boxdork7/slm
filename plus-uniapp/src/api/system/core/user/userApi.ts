@@ -17,8 +17,10 @@ import { withHeaders } from '@/utils/function'
  * 用于获取登录用户的权限、角色等详细信息
  * @returns 返回用户详情对象
  */
-export const getUserInfo = (): Result<UserInfoVo> => {
-  return http.get<UserInfoVo>('/system/user/getUserInfo')
+export const getUserInfo = (silentInit = false): Result<UserInfoVo> => {
+  return http.get<UserInfoVo>('/system/user/getUserInfo', {}, silentInit
+    ? { skipWait: true, noMsgError: true, skipAuthRedirect: true }
+    : undefined)
 }
 
 /**

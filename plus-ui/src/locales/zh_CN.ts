@@ -908,7 +908,8 @@ export default {
     // 应用配置模块
     appConfiguration: {
       _self: 'APP配置',
-      appConfig: '多端配置'
+      appConfig: '多端配置',
+      userAnimal: '用户动物档案'
     },
 
     // 商城管理

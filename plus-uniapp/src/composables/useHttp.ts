@@ -295,12 +295,14 @@ const handleResponse = <T>(
   }
 
   if (code === HttpCode.UNAUTHORIZED) {
-    handleUnauthorized()
+    if (!config?.skipAuthRedirect) {
+      handleUnauthorized()
+    }
     // 如果设置了 noMsgError，则不显示错误提示
     if (!noMsgError) {
       toast.error(ErrorMsg.SESSION_EXPIRED)
     }
-    throw new Error(ErrorMsg.SESSION_EXPIRED)
+    throw Object.assign(new Error(ErrorMsg.SESSION_EXPIRED), { code: HttpCode.UNAUTHORIZED })
   }
 
   // 其他错误直接使用后端返回的消息
@@ -318,7 +320,7 @@ const handleResponse = <T>(
 const handleError = (error: any, config?: CustomRequestOptions): never => {
   let message = error.errMsg || error.message || ErrorMsg.UNKNOWN
 
-  console.error('[HTTP 错误]', error)
+  console.warn('[HTTP 错误] 请求失败')
 
   // 网络层面的错误信息处理
   if (message.includes('timeout')) {

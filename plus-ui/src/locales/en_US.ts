@@ -905,7 +905,8 @@ export default {
     // 应用配置模块
     appConfiguration: {
       _self: 'APP Config',
-      appConfig: 'Multi-end'
+      appConfig: 'Multi-end',
+      userAnimal: 'User Animal Profiles'
     },
 
     // 商城管理

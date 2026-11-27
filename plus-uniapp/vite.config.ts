@@ -20,7 +20,7 @@ export default async ({ command, mode }: ConfigEnv): Promise<UserConfig> => {
 
   const env = loadEnv(mode, path.resolve(process.cwd(), 'env'))
   const { VITE_APP_BASE_API, VITE_DELETE_CONSOLE, VITE_SHOW_SOURCEMAP, VITE_APP_PUBLIC_PATH } = env
-  console.log('环境变量 env -> ', env)
+  // 环境配置包含传输密钥，只记录构建模式，不输出配置对象。
 
   return defineConfig({
     // 基础路径 比如配置为了/demo/，那么访问地址为：https://ruoyi.plus/demo/ 且需要在nginx配置中配置静态资源映射

@@ -1,16 +1,18 @@
 package plus.ruoyi.business.api.app;
 
 import cn.dev33.satoken.annotation.SaIgnore;
+import cn.dev33.satoken.stp.StpUtil;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import plus.ruoyi.business.base.domain.bo.AdBo;
 import plus.ruoyi.business.base.domain.vo.AdVo;
 import plus.ruoyi.business.base.service.IAdService;
-import plus.ruoyi.business.base.service.IAnimalService;
+import plus.ruoyi.business.base.service.ICheckInService;
 import plus.ruoyi.business.mall.domain.bo.GoodsBo;
 import plus.ruoyi.business.mall.domain.vo.GoodsVo;
 import plus.ruoyi.business.mall.service.IGoodsService;
@@ -42,7 +44,7 @@ public class HomeController {
     /** 商品管理服务 */
     private final IGoodsService goodsService;
     /** 动物精灵图服务 */
-    private final IAnimalService animalService;
+    private final ICheckInService checkInService;
 
     /**
      * 根据 appid 获取租户标识
@@ -71,14 +73,14 @@ public class HomeController {
     }
 
     /**
-     * 查询首页展示的已启用动物精灵图。
-     * 每次请求会随机分散动物位置；接入打卡关联后可在保持响应字段不变的前提下替换为真实位置。
+     * 兼容旧首页路径，返回已登录用户所选区域的当日真实打卡动物。
      *
      * @return 草原动物渲染数据
      */
     @GetMapping("/listNearbyAnimals")
-    public R<List<NearbyAnimalVo>> listNearbyAnimals() {
-        return R.ok(animalService.listNearbyAnimals());
+    public R<List<NearbyAnimalVo>> listNearbyAnimals(@RequestParam(defaultValue = "public") String regionId) {
+        StpUtil.checkLogin();
+        return R.ok(checkInService.listNearbyAnimals(regionId));
     }
 
     /**

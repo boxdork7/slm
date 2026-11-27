@@ -82,7 +82,7 @@ public class PlatformController {
      * 新增平台配置
      */
     @SaCheckPermission("base:platform:add")
-    @Log(title = "平台配置", operType = DictOperType.INSERT)
+    @Log(title = "平台配置", operType = DictOperType.INSERT, isSaveRequestData = false, isSaveResponseData = false)
     @RepeatSubmit()
     @PostMapping("/addPlatform")
     public R<Long> addPlatform(@Validated(AddGroup.class) @RequestBody PlatformBo bo) {
@@ -101,7 +101,7 @@ public class PlatformController {
      * 修改平台配置
      */
     @SaCheckPermission("base:platform:update")
-    @Log(title = "平台配置", operType = DictOperType.UPDATE)
+    @Log(title = "平台配置", operType = DictOperType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @RepeatSubmit()
     @PutMapping("/updatePlatform")
     public R<Void> updatePlatform(@Validated(EditGroup.class) @RequestBody PlatformBo bo) {
@@ -153,7 +153,7 @@ public class PlatformController {
      * 导出平台配置列表
      */
     @SaCheckPermission("base:platform:export")
-    @Log(title = "平台配置", operType = DictOperType.EXPORT)
+    @Log(title = "平台配置", operType = DictOperType.EXPORT, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/exportPlatforms")
     public void exportPlatforms(PlatformBo bo, PageQuery pageQuery, HttpServletResponse response) {
         PageResult<PlatformVo> pageResult = iPlatformService.page(bo, pageQuery);
@@ -173,7 +173,7 @@ public class PlatformController {
      *
      * @param file 导入文件
      */
-    @Log(title = "平台配置", operType = DictOperType.IMPORT)
+    @Log(title = "平台配置", operType = DictOperType.IMPORT, isSaveRequestData = false, isSaveResponseData = false)
     @SaCheckPermission("base:platform:import")
     @PostMapping(value = "/importPlatforms", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importPlatforms(MultipartFile file) throws Exception {

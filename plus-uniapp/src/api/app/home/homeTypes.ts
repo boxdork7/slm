@@ -35,6 +35,9 @@ export interface NearbyAnimalVo {
 
   /** 动画的启动延迟，单位毫秒 */
   animationDelay: number
+
+  /** 当前登录用户的动物 */
+  isSelf: boolean
 }
 
 /** 广告配置查询类型 */

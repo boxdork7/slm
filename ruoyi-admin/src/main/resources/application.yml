@@ -135,6 +135,13 @@ logging:
     org.springframework: warn
     # MyBatis日志级别
     org.mybatis.spring.mapper: error
+    # 微信 SDK 与 HTTP 调试输出可能含密钥、令牌、会话身份。
+    cn.binarywang.wx: 'OFF'
+    me.chanjar.weixin: 'OFF'
+    org.apache.http.wire: 'OFF'
+    okhttp3: 'OFF'
+    plus.ruoyi.business.base.mapper.BindMapper: 'OFF'
+    plus.ruoyi.business.base.mapper.PlatformMapper: 'OFF'
     # Apache Fury日志级别
     org.apache.fury: warn
     # 隐藏Forest客户端与BeanPostProcessor的兼容性警告

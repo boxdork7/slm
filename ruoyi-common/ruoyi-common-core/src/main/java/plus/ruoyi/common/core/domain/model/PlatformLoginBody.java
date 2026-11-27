@@ -21,6 +21,7 @@ public class PlatformLoginBody extends LoginBody {
      * 应用ID
      * 用于区分不同平台的不同应用（如微信小程序AppID、抖音小程序AppID等）
      */
+    @NotBlank(message = "应用ID不能为空")
     private String appid;
 
     /**

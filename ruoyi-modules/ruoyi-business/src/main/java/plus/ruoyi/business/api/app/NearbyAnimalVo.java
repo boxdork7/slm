@@ -3,8 +3,8 @@ package plus.ruoyi.business.api.app;
 /**
  * 首页草原中附近已打卡动物的渲染数据。
  *
- * @param id 动物配置标识
- * @param nickname 动物名称
+ * @param id 场景内匿名标识，不暴露用户ID
+ * @param nickname 模糊昵称
  * @param spriteImg 动物精灵图地址
  * @param frameColumns 精灵图列数
  * @param frameRows 精灵图行数
@@ -14,9 +14,10 @@ package plus.ruoyi.business.api.app;
  * @param positionY 草原内纵向位置，取值 0 到 100
  * @param frameOffset 动画的起始帧偏移量
  * @param animationDelay 动画启动延迟，单位毫秒
+ * @param isSelf 是否当前登录用户
  */
 public record NearbyAnimalVo(
-    Long id,
+    String id,
     String nickname,
     String spriteImg,
     Integer frameColumns,
@@ -26,6 +27,7 @@ public record NearbyAnimalVo(
     Integer positionX,
     Integer positionY,
     Integer frameOffset,
-    Integer animationDelay
+    Integer animationDelay,
+    boolean isSelf
 ) {
 }

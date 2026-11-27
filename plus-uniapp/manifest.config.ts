@@ -140,18 +140,8 @@ export default defineManifestConfig({
       bigPackageSizeSupport: true, // 是否支持分包异步化
     },
     usingComponents: true, // 是否启用自定义组件模式
-    permission: { // 小程序接口权限相关设置
-      'scope.userLocation': {
-        desc: '您的位置信息将用于小程序位置接口的效果展示'
-      }
-    },
     // 按需注入
     lazyCodeLoading: 'requiredComponents',
-    // 隐私相关设置
-    requiredPrivateInfos: [
-      'getLocation',
-      'chooseLocation'
-    ],
   },
 
   /* 支付宝小程序配置 */

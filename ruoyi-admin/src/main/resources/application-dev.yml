@@ -6,6 +6,14 @@ app:
   # 应用基础路径(供支付等模块构建回调地址使用)
   base-api: ${APP_BASE_API:http://127.0.0.1:5500}
 
+################## 草原开发测试配置 ##################
+grassland:
+  development:
+    # 默认关闭；正式环境即使误配此开关也不注册重置接口。
+    reset-enabled: ${GRASSLAND_DEVELOPMENT_RESET_ENABLED:false}
+    # 租户ID:用户ID，多个测试账号用逗号分隔；不接受客户端提供身份。
+    allowed-users: ${GRASSLAND_DEVELOPMENT_ALLOWED_USERS:}
+
 ################## 监控中心配置 ##################
 --- # 监控中心配置
 spring.boot.admin.client:

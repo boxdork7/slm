@@ -82,7 +82,9 @@ public class SysErrorLogServiceImpl implements ISysErrorLogService, ErrorLogServ
      * 错误日志会完整落库请求体，登录、改密等接口一旦抛异常就会把凭据明文写进表里。
      */
     private static final String[] SENSITIVE_PARAM_NAMES = ArrayUtil.append(LogAspect.EXCLUDE_PROPERTIES,
-        "pwd", "secret", "clientSecret", "token", "accessToken", "refreshToken", "privateKey", "apiKey");
+        "pwd", "secret", "appSecret", "clientSecret", "token", "accessToken", "access_token",
+        "refreshToken", "privateKey", "apiKey", "openid", "open_id", "unionid", "union_id",
+        "sessionKey", "session_key", "code", "platformCode", "js_code", "encryptedData", "rawData", "iv");
 
     /**
      * 脱敏后的占位值

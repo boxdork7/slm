@@ -4,7 +4,6 @@ import cn.hutool.core.collection.CollUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import plus.ruoyi.business.api.app.NearbyAnimalVo;
 import plus.ruoyi.business.base.dao.IAnimalDao;
 import plus.ruoyi.business.base.domain.Animal;
 import plus.ruoyi.business.base.domain.bo.AnimalBo;
@@ -16,10 +15,8 @@ import plus.ruoyi.common.mybatis.core.page.PageQuery;
 import plus.ruoyi.common.mybatis.core.page.PageResult;
 import plus.ruoyi.common.mybatis.core.query.PlusLambdaQuery;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 动物精灵图服务实现
@@ -30,16 +27,6 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 @RequiredArgsConstructor
 public class AnimalServiceImpl implements IAnimalService {
-
-    /** 草原可展示范围，避开天空、山峰和左右边缘，避免精灵图被裁切。 */
-    private static final int MIN_POSITION_X = 14;
-    private static final int MAX_POSITION_X = 86;
-    private static final int MIN_POSITION_Y = 48;
-    private static final int MAX_POSITION_Y = 88;
-    /** 同屏动物的最小间距，兼顾近大远小的显示效果。 */
-    private static final int MIN_POSITION_GAP_X = 16;
-    private static final int MIN_POSITION_GAP_Y = 10;
-    private static final int POSITION_GENERATION_ATTEMPTS = 30;
 
     private final IAnimalDao animalDao;
 
@@ -89,50 +76,4 @@ public class AnimalServiceImpl implements IAnimalService {
         return animalDao.deleteByIds(ids);
     }
 
-    @Override
-    public List<NearbyAnimalVo> listNearbyAnimals() {
-        List<Animal> animals = animalDao.listEnabledAnimals();
-        List<NearbyAnimalVo> result = new ArrayList<>(animals.size());
-        List<ScenePosition> usedPositions = new ArrayList<>(animals.size());
-        for (int index = 0; index < animals.size(); index++) {
-            Animal animal = animals.get(index);
-            ScenePosition position = generateScenePosition(usedPositions);
-            result.add(new NearbyAnimalVo(
-                animal.getId(), animal.getAnimalName(), animal.getSpriteImg(), animal.getFrameColumns(),
-                animal.getFrameRows(), animal.getFrameInterval(), ThreadLocalRandom.current().nextBoolean() ? "left" : "right",
-                position.x(), position.y(), index, index * 120
-            ));
-        }
-        return result;
-    }
-
-    /** 每次请求都重新生成散布位置；优先保证动物之间不会挤在同一处。 */
-    private ScenePosition generateScenePosition(List<ScenePosition> usedPositions) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        ScenePosition candidate = null;
-        for (int attempt = 0; attempt < POSITION_GENERATION_ATTEMPTS; attempt++) {
-            candidate = new ScenePosition(
-                random.nextInt(MIN_POSITION_X, MAX_POSITION_X + 1),
-                random.nextInt(MIN_POSITION_Y, MAX_POSITION_Y + 1)
-            );
-            if (hasEnoughSpacing(candidate, usedPositions)) {
-                usedPositions.add(candidate);
-                return candidate;
-            }
-        }
-
-        // 动物数量超出可容纳范围时仍保留随机结果，避免所有动物退回到固定坐标。
-        usedPositions.add(candidate);
-        return candidate;
-    }
-
-    private boolean hasEnoughSpacing(ScenePosition candidate, List<ScenePosition> usedPositions) {
-        return usedPositions.stream().noneMatch(position ->
-            Math.abs(position.x() - candidate.x()) < MIN_POSITION_GAP_X
-                && Math.abs(position.y() - candidate.y()) < MIN_POSITION_GAP_Y
-        );
-    }
-
-    private record ScenePosition(int x, int y) {
-    }
 }

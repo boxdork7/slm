@@ -18,7 +18,7 @@ export default async ({ command, mode }: ConfigEnv): Promise<UserConfig> => {
   // 加载环境变量
   const env = loadEnv(mode, path.resolve(process.cwd(), 'env'))
   console.log('命令, 模式 -> ', command, mode)
-  console.log('环境变量 env -> ', env)
+  // 环境配置包含接口传输密钥，日志仅保留构建模式。
   return defineConfig({
     envDir: './env', // 自定义环境变量目录
     // 部署生产环境和开发环境下的URL

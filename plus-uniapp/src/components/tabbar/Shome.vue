@@ -63,6 +63,7 @@
         v-for="animal in nearbyAnimals"
         :key="animal.id"
         class="shome__animal"
+        :class="{ 'shome__animal--self': animal.isSelf }"
         :style="getAnimalStyle(animal)"
       >
         <view class="shome__animal-sprite-window">
@@ -100,26 +101,66 @@
         :src="isOpeningGate ? OPEN_GATE_IMAGE : CLOSED_GATE_IMAGE"
         mode="widthFix"
       />
-      <view
-        v-if="!isOpeningGate"
-        class="shome__ranch-gate-action"
-        @click.stop="openRanchGate"
-      >
+      <view v-if="!isOpeningGate" class="shome__ranch-gate-action">
         <wd-button
           type="primary"
           size="large"
+          :loading="busy"
           custom-style="width:248rpx;height:72rpx;padding:0;color:#fff8df;font-size:28rpx;font-weight:700;letter-spacing:2rpx;background:#4b8a46;border:4rpx solid #f4dda0;border-radius:36rpx;box-shadow:0 8rpx 0 #27512d,0 12rpx 24rpx rgba(23,62,24,0.3);"
+          @click="handleCheckIn"
         >
-          开门上工
+          {{ errorMessage ? '重试' : '立即打卡' }}
         </wd-button>
       </view>
     </view>
+    <view class="shome__status" :class="{ 'shome__status--entered': !showRanchGate }" aria-live="polite">
+      <view class="shome__status-header">
+        <view class="shome__status-heading">
+          <text class="shome__status-title">{{ statusTitle }}</text>
+          <text v-if="checkInStatus?.checkedIn" class="shome__status-detail">
+            {{ checkInStatus.checkInTime?.slice(11) }}
+          </text>
+        </view>
+        <view class="shome__region">
+          <wd-picker
+            v-model="regionId"
+            :columns="regions"
+            :disabled="busy || Boolean(checkInStatus?.checkedIn)"
+            @confirm="handleRegionChange"
+          />
+        </view>
+      </view>
+      <text v-if="errorMessage" class="shome__status-detail">{{ errorMessage }}</text>
+      <text v-else-if="!busy && !nearbyAnimals.length" class="shome__status-detail">
+        这片草原今天还没有人，等你来上工
+      </text>
+      <text class="shome__privacy">仅使用主动选择的区域，不采集精确位置</text>
+      <wd-button
+        v-if="canResetToday && checkInStatus?.checkedIn"
+        size="small"
+        plain
+        icon="refresh"
+        :disabled="busy"
+        @click="handleDevelopmentReset"
+      >
+        重置今日打卡（开发）
+      </wd-button>
+      <wd-button v-if="!busy && errorMessage && !showRanchGate" size="small" @click="refreshHome">
+        重试
+      </wd-button>
+    </view>
+    <wd-toast />
+    <wd-message-box />
   </view>
 </template>
 
 <script lang="ts" setup>
 import type { NearbyAnimalVo } from '@/api/app/home/homeTypes'
+import type { CheckInStatusVo } from '@/api/app/checkIn/checkInTypes'
 import { listNearbyAnimals } from '@/api/app/home/homeApi'
+import { addCheckIn, getDevelopmentResetAvailable, getTodayCheckIn, listCheckInRegions, resetTodayCheckIn } from '@/api/app/checkIn/checkInApi'
+import { isMpWeixin } from '@/utils/platform'
+import { useMessage, useToast } from '@/wd'
 
 /** 精灵图每行列数与行数，图片尺寸为 1536 × 1024，单格为 512 × 512。 */
 const DEFAULT_FRAME_COLUMNS = 3
@@ -139,8 +180,25 @@ const animationTick = ref(0)
 const isOpeningGate = ref(false)
 const showRanchGate = ref(true)
 const showSceneGlass = ref(true)
+const userStore = useUserStore()
+const toast = useToast()
+const message = useMessage()
+const canResetToday = ref(false)
+const busy = ref(false)
+const errorMessage = ref('')
+const regionId = ref('public')
+const regions = ref([{ value: 'public', label: '公共草原' }])
+const checkInStatus = ref<CheckInStatusVo | null>(null)
+const statusTitle = computed(() => {
+  if (busy.value) return '正在连接草原'
+  if (checkInStatus.value?.checkedIn) return '今日已打卡'
+  if (errorMessage.value) return '草原暂未连接'
+  return '今天也来草原上工吧'
+})
 let animationTimer: ReturnType<typeof setInterval> | undefined
 let gateExitTimer: ReturnType<typeof setTimeout> | undefined
+let refreshTimer: ReturnType<typeof setInterval> | undefined
+let disposed = false
 
 /** 将接口数据约束在精灵图支持的渲染范围内，避免单条异常数据破坏草原布局。 */
 function normalizeNearbyAnimals(animals: NearbyAnimalVo[]) {
@@ -197,9 +255,121 @@ function getSpriteStyle(animal: NearbyAnimalVo) {
 
 /** 加载接口数据；接口失败时保留空状态，避免展示与真实打卡不一致的演示动物。 */
 async function loadNearbyAnimals() {
-  const [err, data] = await listNearbyAnimals()
+  const [err, data] = await listNearbyAnimals(regionId.value)
   if (!err) {
     nearbyAnimals.value = normalizeNearbyAnimals(data || [])
+  } else {
+    throw err
+  }
+}
+
+/** 先等应用租户初始化，再按需重试静默登录。 */
+async function ensureLogin() {
+  await initializeApp()
+  if (!userStore.isLoggedIn) {
+    if (!isMpWeixin) throw new Error('请在微信小程序中登录后打卡')
+    const [err] = await userStore.loginWithMiniapp()
+    if (err) throw err
+  }
+}
+
+/** 今日状态决定是否开门，不能因点击按钮提前展示打卡成功。 */
+async function loadStatus() {
+  const [err, data] = await getTodayCheckIn()
+  if (err) {
+    if ((err as Error & { code?: number }).code === 401) {
+      userStore.clearLocalSession()
+      checkInStatus.value = null
+      nearbyAnimals.value = []
+    }
+    throw err
+  }
+  checkInStatus.value = data
+  if (data.checkedIn) {
+    regionId.value = data.regionId || 'public'
+    if (showRanchGate.value && !isOpeningGate.value) openRanchGate()
+  } else if (!showRanchGate.value || isOpeningGate.value) {
+    if (gateExitTimer) clearTimeout(gateExitTimer)
+    isOpeningGate.value = false
+    showRanchGate.value = true
+    showSceneGlass.value = true
+  }
+}
+
+async function refreshHome() {
+  if (busy.value || disposed) return
+  busy.value = true
+  errorMessage.value = ''
+  try {
+    await ensureLogin()
+    if (import.meta.env.VITE_APP_ENV === 'development') {
+      const [developmentError, available] = await getDevelopmentResetAvailable()
+      canResetToday.value = !developmentError && available === true
+    }
+    const [regionsError, data] = await listCheckInRegions()
+    if (regionsError) throw regionsError
+    regions.value = data
+    await loadStatus()
+    await loadNearbyAnimals()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '加载失败，请重试'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function handleRegionChange() {
+  if (busy.value) return
+  nearbyAnimals.value = []
+  await refreshHome()
+}
+
+/** 仅重置本人测试记录，回到关门状态后可以再次体验打卡入场。 */
+async function handleDevelopmentReset() {
+  if (busy.value || !canResetToday.value) return
+  const { action } = await message.confirm({
+    title: '重置今日测试打卡',
+    msg: '将清除你今天的打卡记录，固定动物档案保留，之后可重新选择区域打卡。',
+  })
+  if (action !== 'confirm' || busy.value) return
+  busy.value = true
+  const [err] = await resetTodayCheckIn()
+  busy.value = false
+  if (err) {
+    toast.error(err.message || '重置失败，请重试')
+    return
+  }
+  await refreshHome()
+  toast.success('已重置，可以重新打卡')
+}
+
+async function handleCheckIn() {
+  if (busy.value) return
+  if (errorMessage.value) {
+    await refreshHome()
+    return
+  }
+  busy.value = true
+  errorMessage.value = ''
+  try {
+    await ensureLogin()
+    // 先刷新服务端日期，覆盖跨午夜和另一台设备已打卡的情况。
+    await loadStatus()
+    if (!checkInStatus.value?.checkedIn) {
+      const [err, data] = await addCheckIn(regionId.value)
+      if (err) throw err
+      checkInStatus.value = data
+      regionId.value = data.regionId || 'public'
+      toast.success(data.newlyCheckedIn ? '打卡成功，你的动物已进入草原' : '今日已打卡')
+    } else {
+      toast.success('今日已打卡')
+    }
+    openRanchGate()
+    await loadNearbyAnimals()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '打卡失败，请重试'
+  } finally {
+    busy.value = false
   }
 }
 
@@ -220,16 +390,22 @@ onMounted(() => {
   animationTimer = setInterval(() => {
     animationTick.value += 1
   }, ANIMATION_TICK_INTERVAL)
-  loadNearbyAnimals()
+  refreshHome()
+  // 前台定期更新日期和草原，避免停留至次日仍显示昨日状态。
+  refreshTimer = setInterval(() => refreshHome(), 60000)
 })
 
+onShow(() => refreshHome())
+
 onBeforeUnmount(() => {
+  disposed = true
   if (animationTimer) {
     clearInterval(animationTimer)
   }
   if (gateExitTimer) {
     clearTimeout(gateExitTimer)
   }
+  if (refreshTimer) clearInterval(refreshTimer)
 })
 </script>
 
@@ -248,6 +424,65 @@ onBeforeUnmount(() => {
   left: 0;
   width: 100%;
   height: 100%;
+}
+
+.shome__status {
+  position: absolute;
+  top: 450rpx;
+  left: 24rpx;
+  z-index: 7;
+  width: calc(100% - 48rpx);
+  max-width: calc(100% - 48rpx);
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 16rpx;
+  box-sizing: border-box;
+  color: #173d27;
+  background: rgba(255, 255, 255, 0.86);
+  border-radius: 8rpx;
+}
+
+.shome__status--entered {
+  top: calc(200rpx + env(safe-area-inset-top));
+}
+
+.shome__status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.shome__status-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shome__region {
+  width: 280rpx;
+  flex-shrink: 0;
+}
+
+.shome__status-title {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.shome__status-detail,
+.shome__privacy {
+  font-size: 22rpx;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.shome__privacy {
+  color: #53625a;
+}
+
+.shome__animal--self {
+  filter: drop-shadow(0 0 6rpx rgba(255, 255, 255, 0.85));
 }
 
 .shome__sky {

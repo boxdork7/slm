@@ -172,14 +172,14 @@ public class BindServiceImpl implements IBindService {
      * @return 绑定信息
      */
     @Override
-    @Lock4j(keys = {"#platformUserInfoVo.platform", "#platformUserInfoVo.openid"}, expire = 10000)
+    @Lock4j(keys = {"T(plus.ruoyi.common.tenant.helper.TenantHelper).getTenantId()", "#platformUserInfoVo.platform", "#platformUserInfoVo.appid", "#platformUserInfoVo.openid"}, expire = 30000)
     @Transactional(rollbackFor = Exception.class)
     public BindVo getOrCreateBind(PlatformUserInfoVo platformUserInfoVo) {
         String platform = platformUserInfoVo.getPlatform();
         String openid = platformUserInfoVo.getOpenid();
 
         // 查询是否已存在绑定信息
-        Bind bind = bindDao.getByPlatformAndOpenid(platform, openid);
+        Bind bind = bindDao.getByAppIdentity(platform, platformUserInfoVo.getAppid(), openid);
         if (ObjectUtil.isNotNull(bind)) {
             return MapstructUtils.convert(bind, BindVo.class);
         }

@@ -2,7 +2,7 @@
 <template>
   <div class="user-animal">
     <ASearchForm ref="queryFormRef" v-model="queryParams" :visible="showSearch">
-      <AFormInput label="用户ID" prop="userId" v-model="queryParams.userId" @input="handleQuery" />
+      <AFormInput label="用户ID" prop="userId" v-model="queryParams.userId" @input="handleUserIdInput" />
       <AFormSelect label="绑定动物" prop="animalId" v-model="queryParams.animalId" :options="filterOptions" @change="handleQuery" />
       <AFormSelect label="档案状态" prop="status" v-model="queryParams.status" :options="sys_enable_status" @change="handleQuery" />
       <AFormDate label="创建时间" prop="createTime" v-model="dateRangeCreateTime" type="daterange" @change="handleQuery" />
@@ -27,7 +27,13 @@
       </el-table-column>
       <el-table-column :label="t('精灵图')" prop="spriteImg" width="100" align="center">
         <template #default="{ row }">
-          <ImagePreview v-if="row.spriteImg" :src="row.spriteImg" />
+          <AnimalSpritePreview
+            v-if="row.spriteImg"
+            :src="row.spriteImg"
+            :frame-columns="row.frameColumns"
+            :frame-rows="row.frameRows"
+            :frame-interval="row.frameInterval"
+          />
           <span v-else>-</span>
         </template>
       </el-table-column>
@@ -74,6 +80,8 @@
 import type { AnimalVo } from '@/api/business/base/animal/animalTypes'
 import { getUserAnimal, listUserAnimalOptions, pageUserAnimals, updateUserAnimal } from '@/api/business/base/userAnimal/userAnimalApi'
 import type { UserAnimalBo, UserAnimalQuery, UserAnimalVo } from '@/api/business/base/userAnimal/userAnimalTypes'
+import AnimalSpritePreview from '@/components/AnimalSpritePreview/AnimalSpritePreview.vue'
+import { resolveAnimalSpriteUrl } from '@/utils/animalSprite'
 import { addDateRange } from '@/utils/date'
 import { showConfirm, showMsgSuccess } from '@/utils/modal'
 import { toValidate } from '@/utils/to'
@@ -146,6 +154,12 @@ const loadOptions = async () => {
   if (!err) materials.value = data
 }
 
+const handleUserIdInput = () => {
+  const raw = String(queryParams.value.userId ?? '').replace(/\D+/g, '')
+  queryParams.value.userId = raw || undefined
+  handleQuery()
+}
+
 const handleQuery = () => {
   queryParams.value.pageNum = 1
   getList()
@@ -160,7 +174,10 @@ const resetQuery = () => {
 const handleView = async (row: UserAnimalVo) => {
   const [err, data] = await getUserAnimal(row.id)
   if (!err) {
-    viewData.value = data
+    viewData.value = {
+      ...data,
+      spriteImg: resolveAnimalSpriteUrl(data.spriteImg)
+    }
     viewDialog.value = { visible: true, title: t('用户动物档案详情') }
   }
 }

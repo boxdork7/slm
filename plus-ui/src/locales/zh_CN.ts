@@ -909,7 +909,8 @@ export default {
     appConfiguration: {
       _self: 'APP配置',
       appConfig: '多端配置',
-      userAnimal: '用户动物档案'
+      userAnimal: '用户动物档案',
+      checkIn: '打卡记录'
     },
 
     // 商城管理

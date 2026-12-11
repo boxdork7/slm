@@ -152,12 +152,14 @@ const props = withDefaults(defineProps<LoginPageProps>(), {
   redirect: '/pages/index/index',
 })
 
-/** 是否自动登录 */
-const autoLogging = PLATFORM.isH5 ? ref(false) : ref(true)
-
 const userStore = useUserStore()
 const toast = useToast()
 const auth = useAuth()
+
+/** 是否自动登录（用户主动退出或指定密码模式时不自动回登） */
+const autoLogging = ref(
+  !PLATFORM.isH5 && !userStore.manualLoggedOut && props.mode !== 'password',
+)
 
 // 页面状态
 const isLoading = ref(false)

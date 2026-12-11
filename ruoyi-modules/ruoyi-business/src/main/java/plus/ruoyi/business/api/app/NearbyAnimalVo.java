@@ -1,5 +1,8 @@
 package plus.ruoyi.business.api.app;
 
+import plus.ruoyi.common.serialmap.annotation.SerialMap;
+import plus.ruoyi.common.serialmap.constant.SerialMapConstant;
+
 /**
  * 首页草原中附近已打卡动物的渲染数据。
  *
@@ -15,11 +18,17 @@ package plus.ruoyi.business.api.app;
  * @param frameOffset 动画的起始帧偏移量
  * @param animationDelay 动画启动延迟，单位毫秒
  * @param isSelf 是否当前登录用户
+ * @param animalName 当日动物名称快照
+ * @param checkInTime 打卡时分（HH:mm）
+ * @param moodCode 今日工位状态码
+ * @param moodNote 今日工位小纸条
+ * @param patCount 今日收获摸摸头次数
+ * @param pattedByMe 当前用户今日是否已摸过该动物
  */
 public record NearbyAnimalVo(
     String id,
     String nickname,
-    String spriteImg,
+    @SerialMap(converter = SerialMapConstant.PRESIGNED_URL) String spriteImg,
     Integer frameColumns,
     Integer frameRows,
     Integer frameInterval,
@@ -28,6 +37,12 @@ public record NearbyAnimalVo(
     Integer positionY,
     Integer frameOffset,
     Integer animationDelay,
-    boolean isSelf
+    boolean isSelf,
+    String animalName,
+    String checkInTime,
+    String moodCode,
+    String moodNote,
+    int patCount,
+    boolean pattedByMe
 ) {
 }

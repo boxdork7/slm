@@ -41,7 +41,12 @@
         <el-table-column type="selection" width="50" align="center" />
         <el-table-column :label="t('动物名称')" prop="animalName" align="center" min-width="120" />
         <el-table-column :label="t('精灵图')" prop="spriteImg" align="center" width="100"
-          ><template #default="{ row }"><ImagePreview :src="row.spriteImg" /></template
+          ><template #default="{ row }"
+            ><AnimalSpritePreview
+              :src="row.spriteImg"
+              :frame-columns="row.frameColumns"
+              :frame-rows="row.frameRows"
+              :frame-interval="row.frameInterval" /></template
         ></el-table-column>
         <el-table-column :label="t('帧布局')" align="center" min-width="100"
           ><template #default="{ row }">{{ row.frameColumns }} × {{ row.frameRows }}</template></el-table-column
@@ -50,9 +55,12 @@
           ><template #default="{ row }">{{ row.frameInterval }} ms</template></el-table-column
         >
         <el-table-column :label="t('排序值')" prop="sortOrder" align="center" min-width="90" />
-        <el-table-column :label="t('状态')" prop="status" align="center" min-width="90"
-          ><template #default="{ row }"><AFormSwitch v-model="row.status" @change="handleStatusChange(row)" /></template
-        ></el-table-column>
+        <el-table-column :label="t('状态')" prop="status" align="center" min-width="90">
+          <template #default="{ row }">
+            <AFormSwitch v-if="canUpdateAnimal" v-model="row.status" @change="handleStatusChange(row)" />
+            <DictTag v-else :options="sys_enable_status" :value="row.status" />
+          </template>
+        </el-table-column>
         <el-table-column :label="t('创建时间')" prop="createTime" align="center" width="170" />
         <el-table-column :label="t('备注')" prop="remark" align="center" min-width="160" show-overflow-tooltip />
         <el-table-column :label="t('操作')" align="center" fixed="right" width="120">
@@ -93,6 +101,8 @@
 <script setup lang="ts" name="Animal">
 import { addAnimal, deleteAnimals, getAnimal, pageAnimals, updateAnimal } from '@/api/business/base/animal/animalApi'
 import type { AnimalBo, AnimalQuery, AnimalVo } from '@/api/business/base/animal/animalTypes'
+import AnimalSpritePreview from '@/components/AnimalSpritePreview/AnimalSpritePreview.vue'
+import { resolveAnimalSpriteUrl, stripPresignedQuery } from '@/utils/animalSprite'
 import { isTrue, toggleStatus } from '@/utils/boolean'
 import { addDateRange } from '@/utils/date'
 import { showConfirm, showMsgSuccess } from '@/utils/modal'
@@ -101,6 +111,8 @@ import { toValidate } from '@/utils/to'
 /** 动物精灵图状态字典数据 */
 const { sys_enable_status } = useDict(DictTypes.sys_enable_status)
 const { t } = useI18n()
+const { hasPermission } = useAuth()
+const canUpdateAnimal = computed(() => hasPermission('base:animal:update'))
 const { tableHeight, queryFormRef, showSearch } = useTableHeight()
 const queryParams = ref<AnimalQuery>({ pageNum: 1, pageSize: 10, orderByColumn: 'sortOrder', isAsc: 'asc' })
 const dateRangeCreateTime = ref<[ElDateModelType, ElDateModelType]>(['', ''])
@@ -238,7 +250,10 @@ const handleStatusChange = async (row: AnimalVo) => {
     row.status = toggleStatus(row.status)
     return
   }
-  const [updateErr] = await updateAnimal(row)
+  const [updateErr] = await updateAnimal({
+    ...row,
+    spriteImg: stripPresignedQuery(row.spriteImg)
+  })
   if (!updateErr) {
     await getList()
     showMsgSuccess(`${text}${t('成功')}`)
@@ -265,7 +280,10 @@ const detailFields = computed<FieldConfig[]>(() => [
 const handleView = async (row: AnimalVo) => {
   const [err, data] = await getAnimal(row.id)
   if (!err) {
-    viewData.value = data
+    viewData.value = {
+      ...data,
+      spriteImg: resolveAnimalSpriteUrl(data.spriteImg)
+    }
     viewDialog.value = { visible: true, title: `${t('查看')}${t('动物精灵图')}` }
   }
 }

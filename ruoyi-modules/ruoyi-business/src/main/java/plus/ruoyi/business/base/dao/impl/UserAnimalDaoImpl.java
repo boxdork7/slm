@@ -37,4 +37,12 @@ public class UserAnimalDaoImpl extends BaseDaoImpl<UserAnimalMapper, UserAnimal>
     public UserAnimal findByUser(String tenantId, Long userId) {
         return getOne(buildQueryWrapper(tenantId, userId));
     }
+
+    @Override
+    public long countActiveProfiles(String tenantId) {
+        return count(PlusLambdaQuery.<UserAnimal>of()
+            .eq(UserAnimal::getTenantId, tenantId)
+            .eq(UserAnimal::getStatus, "1")
+            .eq(UserAnimal::getIsDeleted, "0"));
+    }
 }

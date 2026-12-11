@@ -12,6 +12,18 @@ public record CheckInStatusVo(
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai") Date checkInTime,
     String regionId,
     UserAnimalVo animal,
-    boolean newlyCheckedIn
+    boolean newlyCheckedIn,
+    String moodCode,
+    String moodNote,
+    int patCount,
+    int streakDays,
+    int totalDays,
+    boolean animalBound,
+    boolean workScheduleConfigured,
+    String workStartTime,
+    String workEndTime,
+    boolean reminderEnabled,
+    boolean checkedOut,
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai") Date checkOutTime
 ) {
 }

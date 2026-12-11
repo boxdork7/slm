@@ -906,7 +906,8 @@ export default {
     appConfiguration: {
       _self: 'APP Config',
       appConfig: 'Multi-end',
-      userAnimal: 'User Animal Profiles'
+      userAnimal: 'User Animal Profiles',
+      checkIn: 'Daily Check-Ins'
     },
 
     // 商城管理

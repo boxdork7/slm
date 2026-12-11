@@ -38,6 +38,24 @@ export interface NearbyAnimalVo {
 
   /** 当前登录用户的动物 */
   isSelf: boolean
+
+  /** 当日动物名称快照 */
+  animalName?: string
+
+  /** 打卡时分（HH:mm） */
+  checkInTime?: string
+
+  /** 今日工位状态码 */
+  moodCode?: string
+
+  /** 今日工位小纸条 */
+  moodNote?: string | null
+
+  /** 今日收获摸摸头次数 */
+  patCount?: number
+
+  /** 当前用户今日是否已摸过该动物 */
+  pattedByMe?: boolean
 }
 
 /** 广告配置查询类型 */

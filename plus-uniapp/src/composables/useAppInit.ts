@@ -180,8 +180,8 @@ export const useAppInit = () => {
                 console.warn(`[应用初始化] ${platformName}获取用户信息失败:`, err.message)
               })
           }
-        } else if (isMp) {
-          // 小程序静默登录
+        } else if (isMp && !userStore.manualLoggedOut) {
+          // 小程序静默登录（用户主动退出后尊重退出状态，不再自动回登）
           console.log(`[应用初始化] ${platformName}开始静默登录...`)
           const [loginErr] = await userStore.loginWithMiniapp()
           if (!loginErr) {

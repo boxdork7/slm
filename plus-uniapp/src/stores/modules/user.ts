@@ -26,6 +26,7 @@ import {
 import { getCurrentPage } from '@/utils/route'
 import { isDef } from '@/wd/components/common/util'
 import { webSocket } from '@/composables/useWebSocket'
+import { cache } from '@/utils/cache'
 
 /**
  * 用户认证管理 (useUserStore)
@@ -38,6 +39,9 @@ import { webSocket } from '@/composables/useWebSocket'
  * 用户模块名称
  */
 const USER_MODULE = 'user'
+
+/** 主动退出登录标记，防止小程序静默登录在用户主动退出后立即自动回登 */
+const MANUAL_LOGOUT_STORAGE_KEY = 'ranch_manual_logged_out'
 
 /**
  * 认证配置
@@ -106,6 +110,19 @@ export const useUserStore = defineStore(USER_MODULE, () => {
    * @description 用户登录后的访问令牌，用于API请求认证
    */
   const token = ref(tokenUtils.getToken())
+
+  /** 是否由用户主动退出登录（为 true 时暂停静默自动登录，直至用户主动点击登录） */
+  const manualLoggedOut = ref<boolean>(Boolean(cache.get(MANUAL_LOGOUT_STORAGE_KEY)))
+
+  /** 设置主动退出登录标记 */
+  const setManualLoggedOut = (flag: boolean) => {
+    manualLoggedOut.value = flag
+    if (flag) {
+      cache.set(MANUAL_LOGOUT_STORAGE_KEY, true)
+    } else {
+      cache.remove(MANUAL_LOGOUT_STORAGE_KEY)
+    }
+  }
 
   /**
    * 当前用户登录状态
@@ -356,6 +373,7 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     // 保存token到localStorage和store
     tokenUtils.setToken(data.access_token)
     token.value = data.access_token
+    setManualLoggedOut(false)
 
     // 初始化websocket
     handleInitWebSocket()
@@ -489,6 +507,9 @@ export const useUserStore = defineStore(USER_MODULE, () => {
    * @description 调用注销API，清除用户状态和token
    */
   const logoutUser = async (): Result<R<void>> => {
+    // 立即记录主动退出状态，阻断定时刷新或页面切回时的静默自动登录
+    setManualLoggedOut(true)
+
     // 先断开WebSocket连接
     console.log('[用户登出] 断开WebSocket连接')
     webSocket.disconnect()
@@ -577,6 +598,8 @@ export const useUserStore = defineStore(USER_MODULE, () => {
     // 状态
     token,
     isLoggedIn,
+    manualLoggedOut,
+    setManualLoggedOut,
     userInfo,
     hasUserAuth,
     roles,

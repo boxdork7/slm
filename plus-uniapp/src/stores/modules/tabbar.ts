@@ -1,10 +1,15 @@
 // 标签栏状态
 import type { WdTabbarItemProps } from '@/wd/components/wd-tabbar-item/wd-tabbar-item.vue'
+import type { RanchTabItemConfig } from '@/utils/ranchTabbar'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { RANCH_ICONS } from '@/utils/ranchMood'
 import { getCurrentPage } from '@/utils/route'
 import { objectToQuery } from '@/utils/string'
 import { isDef } from '@/wd/components/common/util'
+
+/** 像素草原底部标签项类型（向后兼容 WdTabbarItemProps） */
+export type RanchTabbarItem = WdTabbarItemProps & RanchTabItemConfig
 
 /**
  * Tabbar 状态管理
@@ -33,12 +38,40 @@ export const useTabbarStore = defineStore(TABBAR_MODULE, () => {
   const currentTab = ref(0)
 
   /**
-   * 标签页列表
+   * 标签页列表（保留 0=草原、1=牧场志、2=我的 索引约定，视觉上由自定义草原导航栏将草原居中凸起展示）
    */
-  const tabs = ref<WdTabbarItemProps[]>([
-    { title: '首页', icon: 'home', isDot: false, value: 0, loaded: true },
-    { title: '点餐', icon: 'shop', isDot: false, value: 0, loaded: false },
-    { title: '我的', icon: 'user', isDot: false, value: 0, loaded: false },
+  const tabs = ref<RanchTabbarItem[]>([
+    {
+      key: 'grassland',
+      title: '草原',
+      subtitle: '牛马牧场',
+      icon: 'home',
+      pixelIcon: RANCH_ICONS.grassland,
+      featured: true,
+      isDot: false,
+      value: 0,
+      loaded: true,
+    },
+    {
+      key: 'log',
+      title: '牧场志',
+      subtitle: '日历勋章',
+      icon: 'calendar',
+      pixelIcon: RANCH_ICONS.calendarCheck,
+      isDot: false,
+      value: 0,
+      loaded: false,
+    },
+    {
+      key: 'mine',
+      title: '我的',
+      subtitle: '牧场工牌',
+      icon: 'user',
+      pixelIcon: RANCH_ICONS.workBadge,
+      isDot: false,
+      value: 0,
+      loaded: false,
+    },
   ])
 
   /**
@@ -91,15 +124,22 @@ export const useTabbarStore = defineStore(TABBAR_MODULE, () => {
     const isInTabbar = getCurrentPage()?.route === TABBAR_PAGE_PATH
 
     if (!isInTabbar) {
-      // 不在 tabbar 页面，需要跳转
-      const query = objectToQuery({
-        tab: index.toString(),
-        ...params,
-      })
-
-      await uni.navigateTo({
-        url: `/${TABBAR_PAGE_PATH}?${query}`,
-      })
+      // 若页面栈中已存在首页，优先直接返回，避免堆叠重复的首页与定时器实例
+      const pages = getCurrentPages()
+      const tabbarIndex = pages.findIndex((p) => p?.route === TABBAR_PAGE_PATH)
+      if (tabbarIndex >= 0 && !params) {
+        await uni.navigateBack({
+          delta: pages.length - 1 - tabbarIndex,
+        })
+      } else {
+        const query = objectToQuery({
+          tab: index.toString(),
+          ...params,
+        })
+        await uni.reLaunch({
+          url: `/${TABBAR_PAGE_PATH}?${query}`,
+        })
+      }
     }
 
     // 清除徽标

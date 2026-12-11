@@ -7,10 +7,16 @@ export {}
 
 declare module 'vue' {
   export interface GlobalComponents {
+    AnimalAdoptModal: typeof import('./../components/ranch/AnimalAdoptModal.vue')['default']
+    AnimalSprite: typeof import('./../components/ranch/AnimalSprite.vue')['default']
     AuthModal: typeof import('./../components/auth/AuthModal.vue')['default']
     Home: typeof import('./../components/tabbar/Home.vue')['default']
     Menu: typeof import('./../components/tabbar/Menu.vue')['default']
     My: typeof import('./../components/tabbar/My.vue')['default']
+    OffWorkReminderModal: typeof import('./../components/ranch/OffWorkReminderModal.vue')['default']
+    RanchLog: typeof import('./../components/tabbar/RanchLog.vue')['default']
+    RanchTabbar: typeof import('./../components/ranch/RanchTabbar.vue')['default']
     Shome: typeof import('./../components/tabbar/Shome.vue')['default']
+    WorkScheduleModal: typeof import('./../components/ranch/WorkScheduleModal.vue')['default']
   }
 }

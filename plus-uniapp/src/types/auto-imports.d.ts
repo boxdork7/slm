@@ -115,6 +115,7 @@ declare global {
   const useImageCompress: typeof import('../composables/useImageCompress')['useImageCompress']
   const useModel: typeof import('vue')['useModel']
   const usePayment: typeof import('../composables/usePayment')['usePayment']
+  const useRanchStore: typeof import('../stores/modules/ranch')['useRanchStore']
   const useScroll: typeof import('../composables/useScroll')['useScroll']
   const useShare: typeof import('../composables/useShare')['useShare']
   const useSlots: typeof import('vue')['useSlots']
@@ -156,6 +157,9 @@ declare global {
   // @ts-ignore
   export type { WxShareConfig, WxSdkOptions } from '../composables/useWxShare'
   import('../composables/useWxShare')
+  // @ts-ignore
+  export type { RanchTabbarItem } from '../stores/modules/tabbar'
+  import('../stores/modules/tabbar')
 }
 
 // for vue template auto import
@@ -272,6 +276,7 @@ declare module 'vue' {
     readonly useImageCompress: UnwrapRef<typeof import('../composables/useImageCompress')['useImageCompress']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly usePayment: UnwrapRef<typeof import('../composables/usePayment')['usePayment']>
+    readonly useRanchStore: UnwrapRef<typeof import('../stores/modules/ranch')['useRanchStore']>
     readonly useScroll: UnwrapRef<typeof import('../composables/useScroll')['useScroll']>
     readonly useShare: UnwrapRef<typeof import('../composables/useShare')['useShare']>
     readonly useSlots: UnwrapRef<typeof import('vue')['useSlots']>

@@ -13,4 +13,6 @@ public interface IUserAnimalDao extends IBaseDao<UserAnimal> {
     PlusLambdaQuery<UserAnimal> buildQueryWrapper(String tenantId, Long userId);
     /** 获取固定档案，不存在返回空。 */
     UserAnimal findByUser(String tenantId, Long userId);
+    /** 统计当前租户有效且未删除的用户动物档案总数。 */
+    long countActiveProfiles(String tenantId);
 }

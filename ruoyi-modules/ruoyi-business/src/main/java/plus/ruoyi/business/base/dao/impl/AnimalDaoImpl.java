@@ -49,8 +49,16 @@ public class AnimalDaoImpl extends BaseDaoImpl<AnimalMapper, Animal> implements 
 
     @Override
     public List<Animal> listEnabledAnimals() {
+        return listEnabledAnimals(null);
+    }
+
+    @Override
+    public List<Animal> listEnabledAnimals(String tenantId) {
         return list(PlusLambdaQuery.<Animal>of()
+            .eq(StringUtils.isNotBlank(tenantId), Animal::getTenantId, tenantId)
             .eq(Animal::getStatus, "1")
+            .isNotNull(Animal::getSpriteImg)
+            .ne(Animal::getSpriteImg, "")
             .orderByAsc(Animal::getSortOrder)
             .orderByDesc(Animal::getId));
     }

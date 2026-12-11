@@ -28,4 +28,12 @@ public interface IAnimalDao extends IBaseDao<Animal> {
      * @return 已启用动物列表
      */
     List<Animal> listEnabledAnimals();
+
+    /**
+     * 按显式租户查询已启用且具备有效精灵图的动物列表，防止租户拦截关闭时越权。
+     *
+     * @param tenantId 租户ID
+     * @return 可展示且可领养的动物列表
+     */
+    List<Animal> listEnabledAnimals(String tenantId);
 }
